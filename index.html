@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big Five Personality Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        body { font-family: 'Inter', system_ui, sans-serif; }
+        input[type="range"] {
+            accent-color: #6366f1;
+            height: 12px;
+            border-radius: 9999px;
+        }
+        .value-display {
+            font-size: 2rem;
+            font-weight: 700;
+            min-width: 80px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen">
+
+<div class="max-w-4xl mx-auto p-8">
+
+    <div class="text-center mb-12">
+        <h1 class="text-5xl font-bold">Big Five Personality Test</h1>
+        <p class="mt-4 text-xl text-slate-600 dark:text-slate-400">50 statements • Rate how well each describes you</p>
+        <p class="text-sm text-slate-500 mt-6">0% = Does not describe me at all • 100% = Describes me very well</p>
+    </div>
+
+    <div id="questions-container" class="space-y-12"></div>
+
+    <div class="flex justify-center mt-20">
+        <button onclick="submitTest()" 
+                class="px-20 py-8 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold text-3xl rounded-3xl shadow-2xl transition-all">
+            Finish Test &amp; See My Big Five Results
+        </button>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="results-screen" class="hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl p-14">
+
+            <div class="text-center mb-12">
+                <h2 class="text-5xl font-bold">Your Big Five Personality</h2>
+                <p class="text-slate-500 dark:text-slate-400 mt-4">Scores out of 100%</p>
+            </div>
+
+            <div id="results-list" class="space-y-10"></div>
+
+            <div class="flex justify-center gap-6 mt-16">
+                <button onclick="copyResults()" class="px-12 py-6 bg-slate-100 dark:bg-slate-800 rounded-3xl font-medium text-xl">📋 Copy Results</button>
+                <button onclick="saveAsImage()" class="px-12 py-6 bg-indigo-600 text-white rounded-3xl font-medium text-xl">📸 Save as Image</button>
+            </div>
+
+            <div class="text-center mt-12">
+                <button onclick="restartTest()" class="underline text-slate-500">Retake Test</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// 50 Big Five statements (10 per trait)
+const statements = [
+    // Openness (1-10)
+    "I am full of ideas and enjoy exploring new concepts.",
+    "I love art, music, and creative expression.",
+    "I am curious about different cultures and ways of thinking.",
+    "I enjoy trying new foods, experiences, and activities.",
+    "I have a rich imagination and vivid dreams.",
+    "I am open to changing my mind when presented with new evidence.",
+    "I find beauty in everyday things.",
+    "I enjoy deep philosophical discussions.",
+    "I like to challenge traditional ways of doing things.",
+    "I am drawn to abstract ideas and theories.",
+
+    // Conscientiousness (11-20)
+    "I am organized and keep my things in order.",
+    "I always try to complete tasks on time.",
+    "I am reliable and people can count on me.",
+    "I plan ahead and set clear goals for myself.",
+    "I pay attention to details.",
+    "I work hard and am persistent until I finish something.",
+    "I like to follow rules and procedures.",
+    "I am disciplined and self-controlled.",
+    "I take my responsibilities seriously.",
+    "I am thorough and careful in my work.",
+
+    // Extraversion (21-30)
+    "I feel energized when I am around other people.",
+    "I enjoy being the center of attention.",
+    "I am talkative and outgoing in social situations.",
+    "I like meeting new people and making friends.",
+    "I am enthusiastic and full of energy.",
+    "I am comfortable initiating conversations.",
+    "I enjoy large parties and social gatherings.",
+    "I express my emotions openly.",
+    "I am assertive and speak up for myself.",
+    "I get bored easily when I am alone for too long.",
+
+    // Agreeableness (31-40)
+    "I am kind and considerate toward others.",
+    "I try to avoid arguments and conflicts.",
+    "I am cooperative and work well in teams.",
+    "I feel sympathy for those who are less fortunate.",
+    "I am trusting and believe people have good intentions.",
+    "I am helpful and generous with my time.",
+    "I am modest and don't like to boast.",
+    "I forgive others easily.",
+    "I care about other people's feelings.",
+    "I like to make people feel comfortable and included.",
+
+    // Neuroticism (41-50)
+    "I worry a lot about things that might go wrong.",
+    "I often feel anxious or stressed.",
+    "I get upset easily when things don't go as planned.",
+    "I can be moody and experience strong emotions.",
+    "I am sensitive to criticism.",
+    "I sometimes feel overwhelmed by life.",
+    "I tend to dwell on negative experiences.",
+    "I am easily discouraged.",
+    "I feel tense or nervous in uncertain situations.",
+    "I have difficulty relaxing and letting go of worries."
+];
+
+let userAnswers = new Array(50).fill(50);
+
+function renderQuestions() {
+    const container = document.getElementById('questions-container');
+    let html = '';
+
+    statements.forEach((statement, i) => {
+        const id = `q${i}`;
+        html += `
+            <div class="question-card bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-3xl p-10">
+                <div class="text-slate-700 dark:text-slate-200 text-lg leading-relaxed mb-8">${statement}</div>
+                <div class="flex flex-col items-center">
+                    <input type="range" id="${id}" min="0" max="100" value="50" 
+                           oninput="updateValue(this, ${i})" class="w-full mb-4">
+                    <div class="flex justify-between w-full text-sm text-slate-400">
+                        <span>0% - Not at all</span>
+                        <span id="${id}-val" class="font-bold text-indigo-600 dark:text-indigo-400 text-2xl">50%</span>
+                        <span>100% - Very much</span>
+                    </div>
+                </div>
+            </div>`;
+    });
+
+    container.innerHTML = html;
+}
+
+function updateValue(slider, index) {
+    document.getElementById(slider.id + '-val').textContent = slider.value + '%';
+    userAnswers[index] = parseInt(slider.value);
+}
+
+function submitTest() {
+    document.getElementById('questions-container').classList.add('hidden');
+    document.querySelector('button[onclick="submitTest()"]').classList.add('hidden');
+    document.getElementById('results-screen').classList.remove('hidden');
+    showResults();
+}
+
+function calculateBigFive() {
+    const scores = { Openness: 0, Conscientiousness: 0, Extraversion: 0, Agreeableness: 0, Neuroticism: 0 };
+
+    // 1-10: Openness
+    for (let i = 0; i < 10; i++) scores.Openness += userAnswers[i];
+    // 11-20: Conscientiousness
+    for (let i = 10; i < 20; i++) scores.Conscientiousness += userAnswers[i];
+    // 21-30: Extraversion
+    for (let i = 20; i < 30; i++) scores.Extraversion += userAnswers[i];
+    // 31-40: Agreeableness
+    for (let i = 30; i < 40; i++) scores.Agreeableness += userAnswers[i];
+    // 41-50: Neuroticism
+    for (let i = 40; i < 50; i++) scores.Neuroticism += userAnswers[i];
+
+    Object.keys(scores).forEach(key => {
+        scores[key] = Math.round((scores[key] / 1000) * 100); // 10 questions * 100
+    });
+
+    return scores;
+}
+
+function showResults() {
+    const scores = calculateBigFive();
+
+    const order = Object.keys(scores).sort((a, b) => scores[b] - scores[a]); // descending for display
+
+    const container = document.getElementById('results-list');
+    container.innerHTML = '';
+
+    order.forEach(trait => {
+        const perc = scores[trait];
+        const div = document.createElement('div');
+        div.className = "flex items-center gap-8 p-8 bg-slate-50 dark:bg-slate-800 rounded-3xl";
+        div.innerHTML = `
+            <div class="w-48 text-3xl font-semibold">${trait}</div>
+            <div class="flex-1">
+                <div class="h-7 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width: ${perc}%"></div>
+                </div>
+            </div>
+            <div class="text-right font-bold text-6xl">${perc}<span class="text-2xl align-super font-normal">%</span></div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function copyResults() {
+    const scores = calculateBigFive();
+    let text = "My Big Five Personality Scores:\n\n";
+    Object.keys(scores).forEach(trait => {
+        text += `${trait}: ${scores[trait]}%\n`;
+    });
+    navigator.clipboard.writeText(text).then(() => alert("Results copied!"));
+}
+
+function saveAsImage() {
+    const resultsDiv = document.getElementById('results-screen');
+    html2canvas(resultsDiv, {scale: 2}).then(canvas => {
+        const a = document.createElement('a');
+        a.download = 'big-five-results.png';
+        a.href = canvas.toDataURL();
+        a.click();
+    });
+}
+
+function restartTest() {
+    location.reload();
+}
+
+// Initialize
+renderQuestions();
+</script>
+
+</body>
+</html>
